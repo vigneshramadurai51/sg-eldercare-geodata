@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+
+# Downloaded data: link to the source in data/README.md instead of committing it
+data/*
+!data/README.md
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
