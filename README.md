@@ -7,9 +7,9 @@ I am a Master of Urban Planning student (NUS) with an architecture and GIS backg
 practise the engineering side of geospatial work: databases, data checks, tests, an API and
 documentation.
 
-**Status: v0.1, work in progress.** It has not yet been run against the real data.gov.sg file. The
-field names in `src/eldercare/validate.py` are best guesses and need checking against the download
-(see "Next steps").
+**Status: v0.1, work in progress.** The checking step has been run on the real data.gov.sg file
+(133 facilities, all valid). Loading into PostGIS and the API are tested in CI against a PostGIS
+container, but I have not yet run the full pipeline against the real file on a local database.
 
 ## What it does
 
@@ -82,7 +82,8 @@ Test data in `tests/fixtures/` is synthetic (invented names and places), not rea
 
 This is the first version. Known gaps are tracked as issues:
 
-- [ ] Check the real file: confirm field names, fix `NAME_KEYS` and `ADDRESS_KEYS`
+- [x] Check the real file and fix the field names (done: names and addresses come from the HTML table in `Description`)
+- [ ] Keep the postal code too; the file has it and it can be geocoded later
 - [ ] Load planning-area boundaries and add a "facilities per planning area" view
 - [ ] Download the file automatically instead of by hand
 - [ ] API-key roles (viewer, admin) and a protected "run ingest" endpoint
