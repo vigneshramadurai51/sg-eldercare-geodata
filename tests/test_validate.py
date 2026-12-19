@@ -122,3 +122,36 @@ def test_file_with_invalid_json_is_an_error(tmp_path):
     bad.write_text("{not json", encoding="utf-8")
     with pytest.raises(FileFormatError, match="not valid JSON"):
         load_geojson(bad)
+
+
+def data_gov_feature(name, street, block="", counter="kml_1"):
+    """A feature shaped like the real data.gov.sg file, with invented values."""
+    description = (
+        "<center><table><tr><th colspan='2' align='center'><em>Attributes</em></th></tr>"
+        f'<tr bgcolor="#E3E3F3"> <th>ADDRESSBLOCKHOUSENUMBER</th> <td>{block}</td> </tr>'
+        '<tr bgcolor=""> <th>ADDRESSPOSTALCODE</th> <td>000000</td> </tr>'
+        f'<tr bgcolor="#E3E3F3"> <th>ADDRESSSTREETNAME</th> <td>{street}</td> </tr>'
+        f'<tr bgcolor=""> <th>NAME</th> <td>{name}</td> </tr></table></center>'
+    )
+    return {
+        "type": "Feature",
+        "properties": {"Name": counter, "Description": description},
+        "geometry": {"type": "Point", "coordinates": [103.8, 1.3, 0.0]},
+    }
+
+
+def test_real_file_shape_uses_the_name_in_the_table_not_the_kml_counter():
+    facility = parse_feature(data_gov_feature("Synthetic Senior Activity Centre", "1 Test Road"))
+    assert facility.name == "Synthetic Senior Activity Centre"
+    assert facility.address == "1 Test Road"
+
+
+def test_block_number_and_street_are_joined_when_both_exist():
+    facility = parse_feature(data_gov_feature("Centre", "Test Avenue 2 #01-01", block="Blk 12"))
+    assert facility.address == "Blk 12 Test Avenue 2 #01-01"
+
+
+def test_the_kml_counter_alone_is_not_accepted_as_a_name():
+    feature = data_gov_feature("", "1 Test Road")  # empty NAME cell, only "kml_1" is left
+    with pytest.raises(ValueError, match="missing name"):
+        parse_feature(feature)

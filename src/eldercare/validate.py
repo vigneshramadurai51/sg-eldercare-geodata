@@ -17,9 +17,12 @@ from pathlib import Path
 SG_LON_RANGE = (103.5, 104.2)
 SG_LAT_RANGE = (1.1, 1.5)
 
-# Best-guess property names. Open the real downloaded file and adjust these if they differ.
-NAME_KEYS = ("NAME", "Name", "name", "SERVICE_NAME")
-ADDRESS_KEYS = ("ADDRESS", "Address", "address", "ADDRESSSTREETNAME")
+# The data.gov.sg file keeps its details in an HTML table inside the "Description" property
+# (fields such as NAME, ADDRESSSTREETNAME). Its top-level "Name" property is only a counter
+# ("kml_1", "kml_2", ...), so it is not used as the facility name.
+NAME_KEYS = ("NAME", "Name", "name")  # fallback for files without a Description table
+ADDRESS_KEYS = ("ADDRESS", "Address", "address")
+PLACEHOLDER_NAME = re.compile(r"^kml_\d+$", re.IGNORECASE)
 
 
 class FileFormatError(ValueError):
@@ -52,28 +55,48 @@ def make_key(name: str, lon: float, lat: float) -> str:
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
 
 
-def _html_field(description: str, field_name: str) -> str | None:
-    """Pull a value out of the HTML table some government GeoJSON files keep in 'Description'."""
-    pattern = rf"<th[^>]*>\s*{re.escape(field_name)}\s*</th>\s*<td[^>]*>(.*?)</td>"
-    match = re.search(pattern, description, flags=re.IGNORECASE | re.DOTALL)
-    if not match:
-        return None
-    text = html.unescape(re.sub(r"<[^>]+>", "", match.group(1))).strip()
-    return text or None
+def _clean(text: str) -> str:
+    return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
 
 
-def _find_text(properties: dict, keys: tuple[str, ...]) -> str | None:
+def _description_fields(properties: dict) -> dict[str, str]:
+    """Read the HTML table in 'Description' into {FIELD NAME: value}. Empty values are skipped."""
+    description = properties.get("Description") or properties.get("description")
+    if not isinstance(description, str):
+        return {}
+    # The (?!</th>) part stops a header cell from swallowing the row after it.
+    pairs = re.findall(
+        r"<th[^>]*>((?:(?!</th>).)*)</th>\s*<td[^>]*>(.*?)</td>",
+        description,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    fields = {}
+    for key, value in pairs:
+        key, value = _clean(key).upper(), _clean(value)
+        if key and value:
+            fields[key] = value
+    return fields
+
+
+def _direct_text(properties: dict, keys: tuple[str, ...]) -> str | None:
     for key in keys:
         value = properties.get(key)
         if isinstance(value, str) and value.strip():
             return value.strip()
-    description = properties.get("Description") or properties.get("description")
-    if isinstance(description, str):
-        for key in keys:
-            value = _html_field(description, key)
-            if value:
-                return value
     return None
+
+
+def _extract_name(properties: dict, fields: dict[str, str]) -> str | None:
+    name = fields.get("NAME") or _direct_text(properties, NAME_KEYS)
+    if not name or PLACEHOLDER_NAME.match(name):
+        return None
+    return name
+
+
+def _extract_address(properties: dict, fields: dict[str, str]) -> str | None:
+    parts = [fields.get("ADDRESSBLOCKHOUSENUMBER"), fields.get("ADDRESSSTREETNAME")]
+    address = " ".join(part for part in parts if part)
+    return address or _direct_text(properties, ADDRESS_KEYS)
 
 
 def parse_feature(feature: object) -> Facility:
@@ -105,10 +128,11 @@ def parse_feature(feature: object) -> Facility:
     properties = feature.get("properties")
     if not isinstance(properties, dict):
         properties = {}
-    name = _find_text(properties, NAME_KEYS)
+    fields = _description_fields(properties)
+    name = _extract_name(properties, fields)
     if not name:
         raise ValueError("missing name")
-    address = _find_text(properties, ADDRESS_KEYS)
+    address = _extract_address(properties, fields)
 
     return Facility(key=make_key(name, lon, lat), name=name, address=address, lon=lon, lat=lat)
 
