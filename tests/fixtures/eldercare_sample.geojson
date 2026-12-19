@@ -1,0 +1,46 @@
+{
+  "type": "FeatureCollection",
+  "name": "SYNTHETIC TEST FIXTURE - invented names and places, not real data",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"NAME": "SYNTHETIC CENTRE A", "ADDRESS": "1 Test Road"},
+      "geometry": {"type": "Point", "coordinates": [103.8198, 1.3521]}
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Description": "<center><table><tr><th>NAME</th><td>SYNTHETIC CENTRE B</td></tr><tr><th>ADDRESSSTREETNAME</th><td>TEST AVENUE 2</td></tr></table></center>"
+      },
+      "geometry": {"type": "Point", "coordinates": [103.85, 1.30, 0.0]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"name": "Synthetic Centre C"},
+      "geometry": {"type": "Point", "coordinates": [103.7, 1.35]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"ADDRESS": "No name on this one"},
+      "geometry": {"type": "Point", "coordinates": [103.9, 1.33]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"NAME": "SYNTHETIC SWAPPED COORDINATES"},
+      "geometry": {"type": "Point", "coordinates": [1.35, 103.8]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"NAME": "SYNTHETIC POLYGON"},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[103.8, 1.3], [103.81, 1.3], [103.81, 1.31], [103.8, 1.3]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {"NAME": "synthetic centre a"},
+      "geometry": {"type": "Point", "coordinates": [103.8198, 1.3521]}
+    }
+  ]
+}
